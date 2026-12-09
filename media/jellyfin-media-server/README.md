@@ -94,7 +94,7 @@ The default configuration uses the following directory layout:
 ### TLDR
 
 ```bash
-./setup-jellyfin.sh
+curl -fsSLO https://raw.githubusercontent.com/ConnerWill/docker-compose-configs/refs/heads/main/media/jellyfin-media-server/setup-jellyfin.sh && less ./setup-jellyfin.sh && bash ./setup-jellyfin.sh
 ```
 
 ### 1. Create the project directory
