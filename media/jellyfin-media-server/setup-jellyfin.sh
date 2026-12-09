@@ -7,17 +7,17 @@ set -Eeuo pipefail
 # =========================
 
 if ! command -v docker >/dev/null 2>&1; then
-    printf '\x1B[0;38;5;146mDocker is not installed!\x1B[0m\n'
+    printf '\x1B[0;38;5;196mDocker is not installed!\x1B[0m\n'
     exit 1
 fi
 
 if ! docker compose version >/dev/null 2>&1; then
-    printf '\x1B[0;38;5;146mDocker Compose is not installed!\x1B[0m\n'
+    printf '\x1B[0;38;5;196mDocker Compose is not installed!\x1B[0m\n'
     exit 1
 fi
 
 if ! command -v git >/dev/null 2>&1; then
-    printf '\x1B[0;38;5;146mGit is not installed!\x1B[0m\n'
+    printf '\x1B[0;38;5;196mGit is not installed!\x1B[0m\n'
     exit 1
 fi
 
@@ -55,7 +55,7 @@ cd "${JELLYFIN_DIR}"
 # =========================
 
 if [[ ! -f EXAMPLE.env ]]; then
-    printf '\x1B[0;38;5;146mEXAMPLE.env not found!\x1B[0m\n'
+    printf '\x1B[0;38;5;196mEXAMPLE.env not found!\x1B[0m\n'
     exit 1
 fi
 
