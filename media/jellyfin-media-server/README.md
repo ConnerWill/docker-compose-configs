@@ -1,5 +1,47 @@
 # Jellyfin Media Server
 
+<!--toc:start-->
+- [Jellyfin Media Server](#jellyfin-media-server)
+  - [Features](#features)
+  - [Prerequisites](#prerequisites)
+  - [Directory Structure](#directory-structure)
+  - [Getting Started](#getting-started)
+    - [TLDR](#tldr)
+    - [1. Create the project directory](#1-create-the-project-directory)
+    - [2. Create the required directories](#2-create-the-required-directories)
+    - [3. Set directory permissions](#3-set-directory-permissions)
+    - [4. Configure environment variables (Optional)](#4-configure-environment-variables-optional)
+    - [5. Validate the Compose configuration](#5-validate-the-compose-configuration)
+    - [6. Pull the image](#6-pull-the-image)
+    - [7. Start Jellyfin](#7-start-jellyfin)
+    - [8. Access Jellyfin](#8-access-jellyfin)
+  - [Managing Jellyfin](#managing-jellyfin)
+    - [Start](#start)
+    - [Stop](#stop)
+    - [Restart](#restart)
+    - [View container status](#view-container-status)
+    - [Follow logs](#follow-logs)
+    - [View the last 100 log lines](#view-the-last-100-log-lines)
+    - [Update Jellyfin](#update-jellyfin)
+    - [Force container recreation](#force-container-recreation)
+    - [Open a shell inside the container](#open-a-shell-inside-the-container)
+    - [Check container health](#check-container-health)
+    - [Remove unused Docker images](#remove-unused-docker-images)
+  - [Networking](#networking)
+  - [Health Checks](#health-checks)
+  - [Logging](#logging)
+  - [Troubleshooting](#troubleshooting)
+    - [Jellyfin container will not start](#jellyfin-container-will-not-start)
+    - [Permission denied errors](#permission-denied-errors)
+    - [Jellyfin is inaccessible](#jellyfin-is-inaccessible)
+    - [Container reports unhealthy](#container-reports-unhealthy)
+    - [Environment variable changes are not applied](#environment-variable-changes-are-not-applied)
+  - [Backup and Recovery](#backup-and-recovery)
+    - [Create a backup](#create-a-backup)
+    - [Restore a backup](#restore-a-backup)
+  - [References](#references)
+<!--toc:end-->
+
 Docker Compose deployment for [Jellyfin](https://jellyfin.org/), an open-source media server for organizing, managing, and streaming your personal media library.
 
 ## Features
@@ -48,6 +90,12 @@ The default configuration uses the following directory layout:
 | `/media` | Media library mounted into Jellyfin |
 
 ## Getting Started
+
+### TLDR
+
+```bash
+./setup-jellyfin.sh
+```
 
 ### 1. Create the project directory
 
