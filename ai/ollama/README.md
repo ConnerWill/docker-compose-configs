@@ -103,6 +103,18 @@ curl -fsSL https://opencode.ai/v2/install | bash
 }
 ```
 
+### Network Access Notes
+
+**Inbound access (from other devices):**
+- Port `11434:11434` binds to all network interfaces, allowing OpenCode on other devices to connect
+- Ollama is accessible at `http://<your-host-ip>:11434` from your LAN
+
+**Outbound access (from ollama container):**
+- The ollama container **CAN reach the internet** by default
+- `internal: true` only isolates ollama's network from other Docker containers
+- To prevent outbound internet access, you would need additional firewall rules or egress controls
+- This is documented as a security consideration - review your organization's requirements
+
 
 ## Monitoring
 

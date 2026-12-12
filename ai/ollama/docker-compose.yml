@@ -64,7 +64,7 @@ networks:
   ai_internal:
     name: ai_internal
     internal: true  # Private Docker network - prevents other containers from accessing ollama's services
-                  # NOTE: External devices (like OpenCode on other machines) CAN still connect via port 11434
-                    # since the port binding "11434:11434" exposes ollama to your LAN
+                  # Does NOT block outbound internet access - ollama can still reach external services
+                  # To prevent outbound access, you'd need additional firewall/networking rules
   ai_lan:
     name: ai_lan
