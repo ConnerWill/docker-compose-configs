@@ -57,6 +57,6 @@ services:
 networks:
   ai_internal:
     name: ai_internal
-    internal: ${OLLAMA_NETWORK_INTERNAL:-true}
+    # internal: ${OLLAMA_NETWORK_INTERNAL:-true}
   ai_lan:
     name: ai_lan
