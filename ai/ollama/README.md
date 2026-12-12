@@ -70,3 +70,46 @@ docker exec ollama ollama ps
 ## Open WebUI
 
 After starting the containers, Open WebUI will become available at `http://<IP>:3000`
+
+
+## OpenCode
+
+### OpenCode Install
+
+```bash
+curl -fsSL https://opencode.ai/v2/install | bash
+```
+
+### OpenCode Config
+
+```
+~/.config/opencode/opencode.json
+```
+
+```json
+{
+  "$schema": "https://opencode.ai/config.json",
+  "model": "ollama/qwen3.5:9b",
+  "share": "disabled",
+  "providers": {
+    "ollama": {
+      "settings": {
+        "baseURL": "http://192.168.0.45:11434/v1"
+      }
+    }
+  },
+  "shell": "/usr/bin/zsh",
+  "update": "disable",
+}
+```
+
+
+## Monitoring
+
+```bash
+nvidia-smi --query-gpu=timestamp,name,temperature.gpu,utilization.gpu,memory.used,memory.total,power.draw --format=csv -l 1
+```
+
+```bash
+watch -n 1 nvidia-smi -q -d TEMPERATURE
+```
