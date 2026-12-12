@@ -1,0 +1,56 @@
+
+services:
+  ollama:
+    image: ollama/ollama:latest
+    container_name: ollama
+    restart: unless-stopped
+
+    ports:
+      - "11434:11434"
+
+    volumes:
+      - ./data:/root/.ollama
+
+    environment:
+      OLLAMA_HOST: 0.0.0.0:11434
+
+    networks:
+      - ai_internal
+
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities:
+                - gpu
+
+  open-webui:
+    image: ghcr.io/open-webui/open-webui:main
+    container_name: open-webui
+    restart: unless-stopped
+
+    ports:
+      - "3000:8080"
+
+    volumes:
+      - ./open-webui:/app/backend/data
+
+    environment:
+      OLLAMA_BASE_URL: http://ollama:11434
+
+    networks:
+      - ai_internal
+      - ai_lan
+
+    depends_on:
+      - ollama
+
+networks:
+  ai_internal:
+    name: ai_internal
+    internal: true
+
+  ai_lan:
+    name: ai_lan
