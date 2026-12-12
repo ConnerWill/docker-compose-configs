@@ -63,7 +63,7 @@ services:
 networks:
   ai_internal:
     name: ai_internal
-    internal: true  # Private Docker network - prevents other containers from accessing ollama's services
+    #internal: true  # Private Docker network - prevents other containers from accessing ollama's services
                   # Does NOT block outbound internet access - ollama can still reach external services
                   # To prevent outbound access, you'd need additional firewall/networking rules
   ai_lan:
