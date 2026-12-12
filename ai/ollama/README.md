@@ -106,10 +106,27 @@ curl -fsSL https://opencode.ai/v2/install | bash
 
 ## Monitoring
 
-```bash
-nvidia-smi --query-gpu=timestamp,name,temperature.gpu,utilization.gpu,memory.used,memory.total,power.draw --format=csv -l 1
-```
+### Live GPU Monitor
+Watch GPU metrics in real-time while running Ollama:
 
 ```bash
-watch -n 1 nvidia-smi -q -d TEMPERATURE
+watch -n 2 nvidia-smi
+```
+
+Refreshes every 2 seconds, showing temperature, utilization, and memory usage.
+
+### Detailed CSV Logging
+Log detailed GPU stats for later analysis (good for troubleshooting):
+
+```bash
+nvidia-smi --query-gpu=index,name,temperature.gpu,utilization.gpu,memory.used,memory.total --format=csv -l 1 > /tmp/gpu_usage.csv
+```
+
+Logs every second to a file. Redirect with `> gpu_usage.log` to save your own file.
+
+### Quick Utilization Check
+See if GPU is being utilized by Ollama workloads:
+
+```bash
+nvidia-smi --query-gpu=utilization.gpu,temperature.gpu,memory.used --format=csv
 ```
