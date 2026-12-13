@@ -134,7 +134,7 @@ After starting the containers and pulling models, Open WebUI will be available a
 To access the chat interface:
 1. Pull your desired models (see [Pulling Models](#pulling-models))
 2. Wait for containers to fully start (check logs with `docker compose logs open-webui -f`)
-3. Open http://<IP>:3000 in your browser
+3. Open `http://<IP>:3000` in your browser
 4. Select your loaded model from the model dropdown
 
 The Open WebUI automatically connects to the local Ollama service via Docker's internal network.
