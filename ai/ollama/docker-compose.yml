@@ -11,6 +11,14 @@ services:
     environment:
       OLLAMA_HOST: 0.0.0.0:11434
       OLLAMA_CONTEXT_LENGTH: ${OLLAMA_CONTEXT_LENGTH:-16384}  # Options: 4096, 8192, 16384, 32768
+      # Optimize attention calculations and memory consumption.
+      # OLLAMA_FLASH_ATTENTION: 1
+      # Reduce KV cache memory usage by approximately 50%.
+      # OLLAMA_KV_CACHE_TYPE: q8_0
+      # Process one request at a time to conserve VRAM.
+      # OLLAMA_NUM_PARALLEL: 1
+      # Number of models loaded simultaneously
+      # OLLAMA_MAX_LOADED_MODELS: 1
     networks:
       - ai_internal
     dns:
