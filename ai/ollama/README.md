@@ -5,13 +5,16 @@
   - [Setup](#setup)
     - [Env File](#env-file)
     - [Starting the Containers](#starting-the-containers)
-  - [Installing Models](#installing-models)
-    - [Before Installing Models](#before-installing-models)
-    - [Installing Specific Models](#installing-specific-models)
-  - [Testing on command line](#testing-on-command-line)
+  - [Pulling Models](#pulling-models)
+    - [Option 1: Using pull-models.sh Script](#option-1-using-pull-models-sh-script)
+    - [Option 2: Pulling Models Manually](#option-2-pulling-models-manually)
+    - [Verifying Models are Loaded](#verifying-models-are-loaded)
+  - [Testing on Command Line](#testing-on-command-line)
     - [Run Chat on CLI](#run-chat-on-cli)
     - [List Models and Specs](#list-models-and-specs)
   - [Open WebUI](#open-webui)
+  - [OpenCode (Optional Development Tool)](#opencode-optional-development-tool)
+  - [Monitoring](#monitoring)
 <!--toc:end-->
 
 ## Setup
@@ -24,7 +27,7 @@ First, copy `EXAMPLE.env` to `.env`
 cp EXAMPLE.env .env
 ```
 
-Then edit `.env` if you want
+Then edit `.env` if you want. Check the available environment variables in `docker-compose.yml`.
 
 ### Starting the Containers
 
@@ -32,26 +35,83 @@ Then edit `.env` if you want
 docker compose up -d
 ```
 
-## Installing Models
+Wait for Open WebUI to be healthy (check at http://<IP>:3000) before pulling models.
 
-### Before Installing Models
-First, if running internal networking only, you will need to comment `internal: true` and then restart the container.
+## Pulling Models
 
+The ollama container needs models loaded before you can use them. You have two options to pull models:
+
+### Option 1: Using the pull-models.sh Script (Recommended for Multiple Models)
+
+This script automates pulling multiple models at once. It's located in this directory as `pull-models.sh`.
+
+**To pull all default models from the script:**
 ```bash
-docker compose up -d --force-recreate ollama
+./pull-models.sh
 ```
 
-### Installing Specific Models
+**What the script does by default:**
+- Pulls `qwen3.5:9b` (9 billion parameter model)
+- Pulls `gemma4:12b` (Google Gemma model)
+
+**Customizing models to pull:**
+Edit the `pull-models.sh` file and modify the `models` array, or create your own list:
 
 ```bash
-docker exec -it ollama ollama pull qwen2.5-coder:7b
+container_name="ollama"
+models=(
+  qwen3.5:9b
+  qwen2.5-coder:7b
+  llama3.2:1b
+)
+
+for model in "${models[@]}"; do
+  docker exec "${container_name}" ollama pull "${model}"
+done
 ```
 
+Save as `.pull-models.sh` if you want it separate from the default script.
+
+### Option 2: Pulling Models Manually (One at a Time)
+
+You can also pull individual models directly using the Ollama CLI command:
+
 ```bash
+# Pull qwen3.5:9b (recommended balance of speed and quality)
 docker exec -it ollama ollama pull qwen3.5:9b
+
+# Pull any other model
+docker exec -it ollama ollama pull <model-name>:<version>
+
+# Examples:
+docker exec -it ollama ollama pull qwen2.5-coder:7b
+docker exec -it ollama ollama pull llama3.2:1b
+docker exec -it ollama ollama pull mistral:latest
 ```
 
-## Testing on command line
+**To check available model tags first:**
+```bash
+docker exec -it ollama ollama show qwen3.5 --tags
+```
+
+### Verifying Models are Loaded
+
+After pulling, verify the models are installed:
+
+```bash
+# List all pulled models with their sizes and digest
+docker exec ollama ollama list
+
+# Check which models are currently loaded in memory
+docker exec ollama ollama ps
+
+# View detailed model information
+docker exec ollama ollama show qwen3.5 --format json
+```
+
+**Important:** Models you pull stay installed on the container. If the container stops and restarts, your pulled models will still be available. However, if you delete the container/data volume, you'll need to pull models again.
+
+## Testing on Command Line
 
 ### Run Chat on CLI
 
@@ -59,32 +119,52 @@ docker exec -it ollama ollama pull qwen3.5:9b
 docker exec -it ollama ollama run qwen2.5-coder:7b
 ```
 
-exit with `/bye`
+Exit with `/bye`
+
+You can use any loaded model by replacing the model name with your preferred model.
 
 ### List Models and Specs
+
+Check which models are currently loaded in memory:
 
 ```bash
 docker exec ollama ollama ps
 ```
 
+View all models installed on the system:
+
+```bash
+docker exec ollama ollama list
+```
+
+Or view model information including size and digest:
+
+```bash
+docker exec ollama ollama show <model-name>
+```
+
 ## Open WebUI
 
-After starting the containers, Open WebUI will become available at `http://<IP>:3000`
+After starting the containers and pulling models, Open WebUI will be available at `http://<IP>:3000`.
 
+To access the chat interface:
+1. Pull your desired models (see [Pulling Models](#pulling-models))
+2. Wait for containers to fully start (check logs with `docker compose logs open-webui -f`)
+3. Open http://<IP>:3000 in your browser
+4. Select your loaded model from the model dropdown
 
-## OpenCode
+The Open WebUI automatically connects to the local Ollama service via Docker's internal network.
+## OpenCode (Optional Development Tool)
 
-### OpenCode Install
+### Installation
+
+OpenCode is a developer AI assistant that can connect to your local Ollama instance:
 
 ```bash
 curl -fsSL https://opencode.ai/v2/install | bash
 ```
 
-### OpenCode Config
-
-```
-~/.config/opencode/opencode.json
-```
+After installation, add or update your config at `~/.config/opencode/opencode.json`:
 
 ```json
 {
@@ -94,26 +174,29 @@ curl -fsSL https://opencode.ai/v2/install | bash
   "providers": {
     "ollama": {
       "settings": {
-        "baseURL": "http://192.168.0.45:11434/v1"
+        "baseURL": "http://<YOUR_HOST_IP>:11434/v1"
       }
     }
   },
   "shell": "/usr/bin/zsh",
-  "update": "disable",
+  "update": "disable"
 }
 ```
 
+**Note:** Replace `<YOUR_HOST_IP>` with your actual host IP address, or use the appropriate address for your network setup.
+
 ### Network Access Notes
 
-**Inbound access (from other devices):**
-- Port `11434:11434` binds to all network interfaces, allowing OpenCode on other devices to connect
+If accessing OpenCode from other devices:
+- Port `11434:11434` binds to all interfaces (`0.0.0.0`) by default
 - Ollama is accessible at `http://<your-host-ip>:11434` from your LAN
+- The `ai_lan` network in docker-compose.yml provides additional LAN connectivity
 
-**Outbound access (from ollama container):**
-- The ollama container **CAN reach the internet** by default
-- `internal: true` only isolates ollama's network from other Docker containers
-- To prevent outbound internet access, you would need additional firewall rules or egress controls
-- This is documented as a security consideration - review your organization's requirements
+### Security Considerations
+
+- The ollama container can reach the internet to pull models by default
+- `internal: true` on networks only isolates Docker containers internally
+- For egress filtering, configure firewall rules at your infrastructure level
 
 
 ## Monitoring
