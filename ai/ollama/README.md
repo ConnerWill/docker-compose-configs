@@ -43,11 +43,11 @@ The ollama container needs models loaded before you can use them. You have two o
 
 ### Option 1: Using the pull-models.sh Script (Recommended for Multiple Models)
 
-This script automates pulling multiple models at once. It's located in this directory as `pull-models.sh`.
+This script automates pulling multiple models at once. It's located in the `scripts` directory as `pull-models.sh`.
 
 **To pull all default models from the script:**
 ```bash
-./pull-models.sh
+./scripts/pull-models.sh
 ```
 
 **What the script does by default:**
