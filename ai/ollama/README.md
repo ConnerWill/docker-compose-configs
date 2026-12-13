@@ -54,23 +54,7 @@ This script automates pulling multiple models at once. It's located in this dire
 - Pulls `qwen3.5:9b` (9 billion parameter model)
 - Pulls `gemma4:12b` (Google Gemma model)
 
-**Customizing models to pull:**
-Edit the `pull-models.sh` file and modify the `models` array, or create your own list:
-
-```bash
-container_name="ollama"
-models=(
-  qwen3.5:9b
-  qwen2.5-coder:7b
-  llama3.2:1b
-)
-
-for model in "${models[@]}"; do
-  docker exec "${container_name}" ollama pull "${model}"
-done
-```
-
-Save as `.pull-models.sh` if you want it separate from the default script.
+To customize which models to pull, edit the `models` array in `pull-models.sh` with your preferred list of models.
 
 ### Option 2: Pulling Models Manually (One at a Time)
 
