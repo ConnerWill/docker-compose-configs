@@ -58,14 +58,6 @@ sudo apt-get update
 sudo apt-get install -y nvidia-container-toolkit
 ```
 
-RHEL / Fedora:
-
-```bash
-curl -s -L https://nvidia.github.io/libnvidia-container/stable/rpm/nvidia-container-toolkit.repo \
-  | sudo tee /etc/yum.repos.d/nvidia-container-toolkit.repo
-sudo dnf install -y nvidia-container-toolkit
-```
-
 Register the NVIDIA runtime with Docker and restart the daemon:
 
 ```bash
