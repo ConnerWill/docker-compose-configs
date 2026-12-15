@@ -264,6 +264,73 @@ Then create or update `~/.config/opencode/opencode.json`. Ollama is registered a
 
 Replace `<YOUR_HOST_IP>` with the address of the machine running Ollama (`localhost` if it is the same machine).
 
+### NeoVim OpenCode Plugin
+
+[opencode.nvim](https://github.com/nickjvandyke/opencode.nvim) connects Neovim to a running OpenCode session. It sends the current selection, buffer, or diagnostics to OpenCode as context, so OpenCode uses the Ollama provider configured above.
+
+Full config: [`opencode.lua`](https://github.com/ConnerWill/dotfiles/blob/main/.config/nvim/lua/plugins/opencode.lua) (lazy.nvim spec, written for LazyVim).
+
+Requirements:
+
+- `opencode` on your `PATH`. The config returns an empty spec and loads nothing if it is missing.
+- [snacks.nvim](https://github.com/folke/snacks.nvim) (included with LazyVim). It provides the input prompt, the picker, and the terminal.
+- [which-key.nvim](https://github.com/folke/which-key.nvim) is optional. It labels the `<leader>o` group.
+
+How it behaves:
+
+- OpenCode runs in a vertical split on the right side. The split does not take focus.
+- The terminal is revealed automatically when OpenCode starts working (`OpencodeEvent:session.execution.started`).
+- `@this`, `@buffer`, `@buffers`, and `@diagnostics` in a prompt are replaced with the current selection or cursor position, the current buffer, all open buffers, and LSP diagnostics.
+- This config targets the `main` branch of the plugin (OpenCode v2). For OpenCode v1, pin the plugin with `version = "*"`.
+
+#### Keymaps
+
+Chat and session control (normal mode unless noted):
+
+| Key | Action |
+|-----|--------|
+| `<leader>oo` | Toggle the OpenCode terminal |
+| `<leader>oa` | Ask about `@this` (normal and visual) |
+| `<leader>os` | Open the prompt picker (normal and visual) |
+| `<leader>ob` | Ask about the current buffer |
+| `<leader>oB` | Ask about all open buffers |
+| `<leader>on` | Start a new session |
+| `<leader>ox` | Stop the current response |
+
+Operator (normal and visual, repeatable with `.`):
+
+| Key | Action |
+|-----|--------|
+| `go{motion}` | Send the motion range to OpenCode (for example `goip` for a paragraph) |
+| `goo` | Send the current line to OpenCode |
+
+Predefined prompts (normal and visual):
+
+| Key | Prompt |
+|-----|--------|
+| `<leader>oe` | Explain `@this` and its context |
+| `<leader>or` | Review `@this` for correctness and readability |
+| `<leader>od` | Add comments documenting `@this` |
+| `<leader>ot` | Add tests for `@this` |
+| `<leader>of` | Fix `@diagnostics` |
+| `<leader>oO` | Optimize `@this` for performance and readability |
+| `<leader>oi` | Implement `@this` |
+| `<leader>oD` | Explain `@diagnostics` |
+| `<leader>oR` | Suggest refactoring improvements for `@this` |
+| `<leader>oF` | Reformat `@this` to follow standard style conventions |
+| `<leader>om` | Write a conventional commit message for the staged changes (does not commit) |
+
+`<leader>oR`, `<leader>oF`, and `<leader>om` are custom prompts defined in the config. They are also added to the `<leader>os` picker. The others use the plugin's built-in prompt names.
+
+#### Typical workflow
+
+1. Run `opencode` once to confirm it connects to Ollama, then open Neovim.
+2. Select code in visual mode and press `<leader>oe` to get an explanation, or `<leader>oa` to type your own question.
+3. Press `<leader>oo` to show or hide the OpenCode split.
+4. Press `<leader>ox` to interrupt a response, or `<leader>on` to start fresh.
+
+With a local model, the context window matters. Selections and whole buffers add to the prompt, so keep `OLLAMA_CONTEXT_LENGTH` large enough (16384 or higher) for `<leader>ob` and `<leader>oB` to work well.
+
 ## Monitoring
 
 ### Live GPU Monitor
