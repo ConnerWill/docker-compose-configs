@@ -1,33 +1,106 @@
 # Local AI Setup
 
+Docker Compose stack running [Ollama](https://ollama.com) (NVIDIA GPU) and [Open WebUI](https://github.com/open-webui/open-webui).
+
 <!--toc:start-->
 - [Local AI Setup](#local-ai-setup)
   - [Setup](#setup)
+    - [Installing the NVIDIA Container Toolkit](#installing-the-nvidia-container-toolkit)
     - [Env File](#env-file)
     - [Starting the Containers](#starting-the-containers)
   - [Pulling Models](#pulling-models)
-    - [Option 1: Using pull-models.sh Script](#option-1-using-pull-models-sh-script)
+    - [Option 1: Using the pull-models.sh Script](#option-1-using-the-pull-modelssh-script)
     - [Option 2: Pulling Models Manually](#option-2-pulling-models-manually)
     - [Verifying Models are Loaded](#verifying-models-are-loaded)
   - [Testing on Command Line](#testing-on-command-line)
     - [Run Chat on CLI](#run-chat-on-cli)
     - [List Models and Specs](#list-models-and-specs)
   - [Open WebUI](#open-webui)
+  - [Network Access and Security](#network-access-and-security)
+    - [Network Access Notes](#network-access-notes)
+    - [Security Considerations](#security-considerations)
   - [OpenCode (Optional Development Tool)](#opencode-optional-development-tool)
+    - [Installation](#installation)
   - [Monitoring](#monitoring)
+    - [Live GPU Monitor](#live-gpu-monitor)
+    - [Detailed CSV Logging](#detailed-csv-logging)
+    - [Quick Utilization Check](#quick-utilization-check)
 <!--toc:end-->
 
 ## Setup
 
+Requirements: Docker with Compose v2, an NVIDIA GPU, and the NVIDIA Container Toolkit (the compose file reserves all GPUs for the `ollama` container).
+
+### Installing the NVIDIA Container Toolkit
+
+The toolkit lets Docker pass the GPU into the `ollama` container. Install the NVIDIA driver first and confirm `nvidia-smi` works on the host.
+
+Install the toolkit for your distribution (see the [official guide](https://docs.nvidia.com/datacenter/cloud-native/container-toolkit/latest/install-guide.html) for other distros):
+
+Arch Linux:
+
+```bash
+sudo pacman -S nvidia-container-toolkit
+```
+
+Debian / Ubuntu:
+
+```bash
+curl -fsSL https://nvidia.github.io/libnvidia-container/gpgkey \
+  | sudo gpg --dearmor -o /usr/share/keyrings/nvidia-container-toolkit-keyring.gpg
+curl -s -L https://nvidia.github.io/libnvidia-container/stable/deb/nvidia-container-toolkit.list \
+  | sed 's#deb https://#deb [signed-by=/usr/share/keyrings/nvidia-container-toolkit-keyring.gpg] https://#g' \
+  | sudo tee /etc/apt/sources.list.d/nvidia-container-toolkit.list
+sudo apt-get update
+sudo apt-get install -y nvidia-container-toolkit
+```
+
+RHEL / Fedora:
+
+```bash
+curl -s -L https://nvidia.github.io/libnvidia-container/stable/rpm/nvidia-container-toolkit.repo \
+  | sudo tee /etc/yum.repos.d/nvidia-container-toolkit.repo
+sudo dnf install -y nvidia-container-toolkit
+```
+
+Register the NVIDIA runtime with Docker and restart the daemon:
+
+```bash
+sudo nvidia-ctk runtime configure --runtime=docker
+sudo systemctl restart docker
+```
+
+Verify that containers can see the GPU:
+
+```bash
+docker run --rm --gpus all ubuntu nvidia-smi
+```
+
+This should print the same GPU table as running `nvidia-smi` on the host.
+
 ### Env File
 
-First, copy `EXAMPLE.env` to `.env`
+Copy `EXAMPLE.env` to `.env`:
 
 ```bash
 cp EXAMPLE.env .env
 ```
 
-Then edit `.env` if you want. Check the available environment variables in `docker-compose.yml`.
+Docker Compose reads `.env` automatically. Variables the compose file uses:
+
+| Variable | Default | Purpose |
+|----------|---------|---------|
+| `OLLAMA_IMAGE` / `OLLAMA_IMAGE_VERSION` | `ollama/ollama` / `latest` | Ollama image and tag |
+| `OLLAMA_DATA` | `./data` | Host path for models (`/root/.ollama`) |
+| `OLLAMA_CONTEXT_LENGTH` | `16384` | Context window (4096, 8192, 16384, 32768) |
+| `OPENWEBUI_IMAGE` / `OPENWEBUI_IMAGE_VERSION` | `ghcr.io/open-webui/open-webui` / `main` | Open WebUI image and tag |
+| `OPENWEBUI_DATA` | `./open-webui` | Host path for Open WebUI data |
+| `OPENWEBUI_PORT` | `3000` | Host port for Open WebUI |
+| `DNS1` / `DNS2` | `1.1.1.1` / `8.8.8.8` | DNS servers for both containers |
+
+`EXAMPLE.env` also lists `OLLAMA_NUM_GPU`, `OLLAMA_NETWORK_INTERNAL`, and `OLLAMA_BASE_URL`. `docker-compose.yml` does not currently read any of these, so changing them has no effect.
+
+Optional Ollama tuning options (`OLLAMA_FLASH_ATTENTION`, `OLLAMA_KV_CACHE_TYPE`, `OLLAMA_NUM_PARALLEL`, `OLLAMA_MAX_LOADED_MODELS`) are commented out in the `environment:` block of `docker-compose.yml`. Uncomment them there to use them.
 
 ### Starting the Containers
 
@@ -35,65 +108,79 @@ Then edit `.env` if you want. Check the available environment variables in `dock
 docker compose up -d
 ```
 
-Wait for Open WebUI to be healthy (check at http://<IP>:3000) before pulling models.
+Open WebUI is served at `http://<IP>:3000` (or your `OPENWEBUI_PORT`). Check progress with `docker compose logs -f open-webui`.
 
 ## Pulling Models
 
-The ollama container needs models loaded before you can use them. You have two options to pull models:
+The `ollama` container needs models pulled before you can use them. Pulled models are stored in `OLLAMA_DATA` (`./data` by default), so they survive container restarts and recreation. They are lost only if you delete that directory.
 
-### Option 1: Using the pull-models.sh Script (Recommended for Multiple Models)
+### Option 1: Using the pull-models.sh Script
 
-This script automates pulling multiple models at once. It's located in the `scripts` directory as `pull-models.sh`.
+`scripts/pull-models.sh` pulls several models into the running `ollama` container. It skips models that are already installed, retries failed pulls, and prints a summary.
 
-**To pull all default models from the script:**
 ```bash
+# Pull the default models
 ./scripts/pull-models.sh
+
+# Pull specific models
+./scripts/pull-models.sh qwen2.5-coder:7b llama3.2:1b
+
+# Pull models listed in a file (one per line, '#' comments allowed)
+./scripts/pull-models.sh --file models.txt
+
+# Re-pull even if already installed
+./scripts/pull-models.sh --force qwen3.5:9b
+
+# List installed models
+./scripts/pull-models.sh --list
 ```
 
-**What the script does by default:**
-- Pulls `qwen3.5:9b` (9 billion parameter model)
-- Pulls `gemma4:12b` (Google Gemma model)
+Models are chosen in this order:
 
-To customize which models to pull, edit the `models` array in `pull-models.sh` with your preferred list of models.
+1. Models given as arguments
+2. Models in the file given with `--file`
+3. The default list: `qwen3.5:9b` and `gemma4:12b`
 
-### Option 2: Pulling Models Manually (One at a Time)
+Options:
 
-You can also pull individual models directly using the Ollama CLI command:
+| Option | Description |
+|--------|-------------|
+| `-c`, `--container NAME` | Container name (default: `ollama`, or `$OLLAMA_CONTAINER`) |
+| `-f`, `--file FILE` | Read models from FILE |
+| `-r`, `--retries N` | Retries per model after a failed pull (default: `2`) |
+| `--force` | Pull even if the model is already installed |
+| `-l`, `--list` | List installed models and exit |
+| `-h`, `--help` | Show help |
+
+To change the defaults, edit the `default_models` array in the script. The script exits non-zero if any model fails to pull. Set `NO_COLOR=1` to disable colored output.
+
+### Option 2: Pulling Models Manually
+
+Pull one model at a time with the Ollama CLI:
 
 ```bash
-# Pull qwen3.5:9b (recommended balance of speed and quality)
 docker exec -it ollama ollama pull qwen3.5:9b
 
-# Pull any other model
-docker exec -it ollama ollama pull <model-name>:<version>
-
-# Examples:
+# Other examples
 docker exec -it ollama ollama pull qwen2.5-coder:7b
 docker exec -it ollama ollama pull llama3.2:1b
 docker exec -it ollama ollama pull mistral:latest
 ```
 
-**To check available model tags first:**
-```bash
-docker exec -it ollama ollama show qwen3.5 --tags
-```
+Browse available models and tags at <https://ollama.com/library>.
 
 ### Verifying Models are Loaded
 
-After pulling, verify the models are installed:
-
 ```bash
-# List all pulled models with their sizes and digest
+# List installed models with their sizes
 docker exec ollama ollama list
 
-# Check which models are currently loaded in memory
+# Show which models are currently loaded in memory
 docker exec ollama ollama ps
 
-# View detailed model information
-docker exec ollama ollama show qwen3.5 --format json
+# Show details for a model
+docker exec ollama ollama show qwen3.5:9b
 ```
-
-**Important:** Models you pull stay installed on the container. If the container stops and restarts, your pulled models will still be available. However, if you delete the container/data volume, you'll need to pull models again.
 
 ## Testing on Command Line
 
@@ -103,108 +190,99 @@ docker exec ollama ollama show qwen3.5 --format json
 docker exec -it ollama ollama run qwen2.5-coder:7b
 ```
 
-Exit with `/bye`
-
-You can use any loaded model by replacing the model name with your preferred model.
+Exit with `/bye`. Replace the model name with any installed model.
 
 ### List Models and Specs
 
-Check which models are currently loaded in memory:
-
 ```bash
+# Models currently loaded in memory
 docker exec ollama ollama ps
-```
 
-View all models installed on the system:
-
-```bash
+# All installed models
 docker exec ollama ollama list
-```
 
-Or view model information including size and digest:
-
-```bash
+# Details for one model
 docker exec ollama ollama show <model-name>
 ```
 
 ## Open WebUI
 
-After starting the containers and pulling models, Open WebUI will be available at `http://<IP>:3000`.
+After starting the containers and pulling models, Open WebUI is available at `http://<IP>:3000`.
 
-To access the chat interface:
-1. Pull your desired models (see [Pulling Models](#pulling-models))
-2. Wait for containers to fully start (check logs with `docker compose logs open-webui -f`)
-3. Open `http://<IP>:3000` in your browser
-4. Select your loaded model from the model dropdown
+1. Pull your desired models (see [Pulling Models](#pulling-models)).
+2. Wait for the containers to start (`docker compose logs open-webui -f`).
+3. Open `http://<IP>:3000` in your browser.
+4. Select a model from the dropdown.
 
-The Open WebUI automatically connects to the local Ollama service via Docker's internal network.
+Open WebUI reaches Ollama at `http://ollama:11434` over the `ai_internal` Docker network.
+
+## Network Access and Security
+
+### Network Access Notes
+
+- Port `11434:11434` binds to all host interfaces (`0.0.0.0`), so Ollama is reachable at `http://<your-host-ip>:11434` from your LAN.
+- `ai_lan` is a separate Docker bridge network that only `open-webui` joins. It does not bridge to your physical LAN.
+
+### Security Considerations
+
+- Ollama has no authentication. Anyone who can reach port 11434 can use it. Restrict access with a host firewall, or bind the port to localhost (`"127.0.0.1:11434:11434"`) if you do not need LAN access.
+- `internal: true` on `ai_internal` is commented out in `docker-compose.yml`. Both containers can reach the internet, which Ollama needs to pull models.
+- Even when enabled, `internal: true` would block all outbound traffic from that network, including model pulls. Use host firewall rules for finer egress control.
+
 ## OpenCode (Optional Development Tool)
+
+[OpenCode](https://opencode.ai) is a terminal AI coding assistant that can use your local Ollama instance.
 
 ### Installation
 
-OpenCode is a developer AI assistant that can connect to your local Ollama instance:
-
 ```bash
-curl -fsSL https://opencode.ai/v2/install | bash
+curl -fsSL https://opencode.ai/install | bash
 ```
 
-After installation, add or update your config at `~/.config/opencode/opencode.json`:
+Then create or update `~/.config/opencode/opencode.json`. Ollama is registered as an OpenAI-compatible provider, and each model you want to use must be listed:
 
 ```json
 {
   "$schema": "https://opencode.ai/config.json",
   "model": "ollama/qwen3.5:9b",
   "share": "disabled",
-  "providers": {
+  "autoupdate": false,
+  "provider": {
     "ollama": {
-      "settings": {
+      "npm": "@ai-sdk/openai-compatible",
+      "name": "Ollama",
+      "options": {
         "baseURL": "http://<YOUR_HOST_IP>:11434/v1"
+      },
+      "models": {
+        "qwen3.5:9b": { "name": "Qwen 3.5 9B" }
       }
     }
-  },
-  "shell": "/usr/bin/zsh",
-  "update": "disable"
+  }
 }
 ```
 
-**Note:** Replace `<YOUR_HOST_IP>` with your actual host IP address, or use the appropriate address for your network setup.
-
-### Network Access Notes
-
-If accessing OpenCode from other devices:
-- Port `11434:11434` binds to all interfaces (`0.0.0.0`) by default
-- Ollama is accessible at `http://<your-host-ip>:11434` from your LAN
-- The `ai_lan` network in docker-compose.yml provides additional LAN connectivity
-
-### Security Considerations
-
-- The ollama container can reach the internet to pull models by default
-- `internal: true` on networks only isolates Docker containers internally
-- For egress filtering, configure firewall rules at your infrastructure level
-
+Replace `<YOUR_HOST_IP>` with the address of the machine running Ollama (`localhost` if it is the same machine).
 
 ## Monitoring
 
 ### Live GPU Monitor
-Watch GPU metrics in real-time while running Ollama:
 
 ```bash
 watch -n 2 nvidia-smi
 ```
 
-Refreshes every 2 seconds, showing temperature, utilization, and memory usage.
+Refreshes every 2 seconds with temperature, utilization, and memory usage.
 
 ### Detailed CSV Logging
-Log detailed GPU stats for later analysis (good for troubleshooting):
 
 ```bash
 nvidia-smi --query-gpu=index,name,temperature.gpu,utilization.gpu,memory.used,memory.total --format=csv -l 1 > /tmp/gpu_usage.csv
 ```
 
-Logs every second to a file. Redirect with `> gpu_usage.log` to save your own file.
+Logs once per second. Change the redirect target to save the file elsewhere.
 
 ### Quick Utilization Check
-See if GPU is being utilized by Ollama workloads:
 
 ```bash
 nvidia-smi --query-gpu=utilization.gpu,temperature.gpu,memory.used --format=csv
